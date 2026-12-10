@@ -99,6 +99,7 @@ fn paint_hud(ctx: &egui::Context, game: &Gameplay, fps: &FpsCounter, cameras: &Q
   paint_text(&painter, egui::pos2(left, screen.center().y - 2.0 * scale), egui::Align2::LEFT_CENTER, "COMBO", 14.0 * scale, hud_color(Color::srgba(0.7, 0.8, 0.95, 0.55), 1.0), appearance);
 
   value.clear();
+  
   if game.resuming {
     _ = write!(value, "{}", game.resume_countdown.max(0.0).ceil() as i32);
   } else if game.time < 0.0 {

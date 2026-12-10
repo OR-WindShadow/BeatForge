@@ -5,12 +5,18 @@ use std::time::{Duration, Instant};
 
 use beatforge::app::{self, AppData, FilePicker, FpsLimit, Screen, StartOptions};
 use beatforge::audio::AudioEngine;
+use beatforge::background::CustomBackground;
 use beatforge::video::VideoState;
 use beatforge::{background, game, textures, ui};
 use bevy::asset::AssetPlugin;
+use bevy::asset::io::AssetSources;
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
+use bevy::render::RenderPlugin;
+use bevy::render::settings::RenderCreation::Automatic;
+use bevy::render::settings::{MemoryHints, WgpuSettings};
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::window::CompositeAlphaMode::PostMultiplied;
 use bevy::window::{PresentMode, PrimaryWindow, WindowResolution};
 use bevy_egui::EguiPlugin;
 #[global_allocator]
@@ -29,7 +35,8 @@ fn main() {
   }
   };
 
-  let asset_root = std::env::current_dir().map(|directory| directory.join("assets")).ok().filter(|directory| directory.is_dir()).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets"));
+  let asset_root =
+    std::env::current_dir().map(|directory| directory.join("assets")).ok().filter(|directory| directory.is_dir()).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets"));
 
   let mut app = App::new();
   app
@@ -37,8 +44,19 @@ fn main() {
     .insert_resource(FrameBench::default())
     .add_plugins(
       DefaultPlugins
+        .set(RenderPlugin { render_creation: Automatic(Box::new(WgpuSettings { memory_hints: MemoryHints::MemoryUsage, ..default() })), ..default() })
         .set(AssetPlugin { file_path: asset_root.to_string_lossy().into_owned(), ..default() })
-        .set(WindowPlugin { primary_window: Some(Window { title: "BeatForge".into(), resolution: WindowResolution::new(1600, 900), resizable: true, transparent: true, ..default() }), ..default() }),
+        .set(WindowPlugin {
+          primary_window: Some(Window {
+            title: "BeatForge".into(),
+            resolution: WindowResolution::new(1600, 900),
+            resizable: true,
+            transparent: true,
+            composite_alpha_mode: PostMultiplied,
+            ..default()
+          }),
+          ..default()
+        })
     )
     .add_plugins(EguiPlugin::default())
     .insert_resource(options.clone())
@@ -53,8 +71,8 @@ fn main() {
     .init_resource::<app::ScreenInfo>()
     .init_state::<Screen>()
     .insert_non_send(AudioEngine::new())
-    .insert_non_send(VideoState::default())
-    .insert_non_send(background::CustomBackground::default())
+    .init_non_send::<VideoState>()
+    .init_non_send::<CustomBackground>()
     .add_systems(Startup, (textures::setup_assets, setup_camera, background::spawn_background).chain())
     .add_systems(Update, textures::release_background_cpu_data)
     // Runs in `First` so every later schedule already sees this frame's focus
@@ -94,13 +112,16 @@ fn main() {
         game::update_effects.run_if(app::window_visible),
         game::update_popup.run_if(app::window_visible),
         game::update_video.run_if(app::window_visible),
-        game::pump_video.run_if(app::window_background),
+        game::pump_video.run_if(app::window_background)
       )
         .chain()
         .run_if(in_state(Screen::Game))
-        .run_if(resource_exists::<game::Gameplay>),
+        .run_if(resource_exists::<game::Gameplay>)
     )
-    .add_systems(Update, (game::restart_failed_run, game::finish_song, game::capture_screenshot, benchmark_fps).chain().run_if(in_state(Screen::Game)).run_if(resource_exists::<game::Gameplay>).after(game::update_video))
+    .add_systems(
+      Update,
+      (game::restart_failed_run, game::finish_song, game::capture_screenshot, benchmark_fps).chain().run_if(in_state(Screen::Game)).run_if(resource_exists::<game::Gameplay>).after(game::update_video)
+    )
     .add_systems(Update, game::advance_result_loop.run_if(in_state(Screen::Result)))
     .add_systems(OnExit(Screen::Game), game::cleanup_game);
   ui::register(&mut app);
@@ -122,8 +143,8 @@ fn menu_capture(time: Res<Time>, options: Res<StartOptions>, mut commands: Comma
 }
 
 fn preview_capture(
-  time: Res<Time>, options: Res<StartOptions>, mut data: ResMut<app::AppData>, mut preview: ResMut<app::PreviewPanel>, mut next: ResMut<NextState<Screen>>, mut state: Local<(f32, bool, bool, bool)>, mut commands: Commands,
-  mut exit: MessageWriter<AppExit>,
+  time: Res<Time>, options: Res<StartOptions>, mut data: ResMut<app::AppData>, mut preview: ResMut<app::PreviewPanel>, mut next: ResMut<NextState<Screen>>, mut state: Local<(f32, bool, bool, bool)>,
+  mut commands: Commands, mut exit: MessageWriter<AppExit>
 ) {
   let Some(path) = &options.capture_preview else { return };
   state.0 += time.delta_secs();
@@ -150,7 +171,13 @@ fn preview_capture(
   }
 }
 
-fn setup_camera(mut commands: Commands) { commands.spawn((Camera2d, Msaa::Off, Projection::from(OrthographicProjection { scaling_mode: ScalingMode::AutoMin { min_width: 1280.0, min_height: 800.0 }, ..OrthographicProjection::default_2d() }))); }
+fn setup_camera(mut commands: Commands) {
+  commands.spawn((
+    Camera2d,
+    Msaa::Off,
+    Projection::from(OrthographicProjection { scaling_mode: ScalingMode::AutoMin { min_width: 1280.0, min_height: 800.0 }, ..OrthographicProjection::default_2d() })
+  ));
+}
 
 fn apply_window_settings(data: Res<AppData>, mut windows: Query<&mut Window, With<PrimaryWindow>>, mut current: Local<Option<FpsLimit>>) {
   let limit = data.appearance.fps_limit;
@@ -160,7 +187,7 @@ fn apply_window_settings(data: Res<AppData>, mut windows: Query<&mut Window, Wit
   let Ok(mut window) = windows.single_mut() else { return };
   window.present_mode = match limit {
   FpsLimit::Vsync => PresentMode::AutoVsync,
-  _ => PresentMode::AutoNoVsync,
+  _ => PresentMode::AutoNoVsync
   };
   *current = Some(limit);
 }
@@ -281,7 +308,7 @@ struct FrameBench {
   warmup: f32,
   elapsed: f32,
   frames: u32,
-  worst: f32,
+  worst: f32
 }
 
 fn benchmark_fps(time: Res<Time>, options: Res<StartOptions>, game: Option<Res<beatforge::game::Gameplay>>, mut bench: ResMut<FrameBench>, mut exit: MessageWriter<AppExit>) {

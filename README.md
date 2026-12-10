@@ -22,7 +22,7 @@ cargo run --release
 
 ## 技术细节
 
-`AGENTS.md`和`rustfmt.toml`位于 Github 的 [Minecrafthyr/Rust](https://github.com/Minecrafthyr/Rust) 内。
+`AGENTS.md`和`rustfmt.toml`位于 Github 的 [OR-WindShadow/Rust](https://github.com/OR-WindShadow/Rust) 内。
 
 ## 亮点
 

@@ -44,10 +44,7 @@ pub fn menu_ui(
       ui.add_space(4.0);
 
       ui.columns(2, |columns| {
-        let (left_slice, right_slice) = columns.split_at_mut(1);
-        let left = &mut left_slice[0];
-        let right = &mut right_slice[0];
-
+        let [left, right, ..] = columns else { unreachable!() };
         left.section_heading("难度");
         let mut level = data.params.difficulty;
         let level_label = difficulty::label(level);

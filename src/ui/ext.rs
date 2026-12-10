@@ -246,7 +246,7 @@ impl UiExt for egui::Ui {
     "SSS" | "SS" | "S" => GOLD,
     "A" => ACCENT,
     "B" => OKAY,
-    "D" | "F" | "E" => DANGER,
+    "D"| "E" | "F"  => DANGER,
     _ => TEXT,
     };
     let row = ui.horizontal(|ui| {

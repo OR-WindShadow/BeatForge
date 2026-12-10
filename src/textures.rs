@@ -42,8 +42,6 @@ pub fn release_background_cpu_data(mut images: ResMut<Assets<Image>>, textures: 
   if *released {
     return;
   }
-  // `None` until the asset server finishes decoding; `data == None` means a
-  // previous extraction already took the pixels for the render world.
   let Some(mut image) = images.get_mut(&textures.background) else { return };
   if image.data.is_none() {
     return;
