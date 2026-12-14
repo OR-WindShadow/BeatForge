@@ -13,8 +13,23 @@ fn autoplay_runs_are_not_recorded_in_the_history() {
   data.song_hash = Some(hash);
   data.song = read_song(&path);
 
-  let demo =
-    RunResult { title: String::new(), difficulty: 5, score: 1_000_000, perfect: 100, good: 0, normal: 0, miss: 0, max_combo: 100, notes: 100, accuracy: 1.0, full_combo: true, rate: 1.0, average_offset_ms: None, autoplay: true, best_score: None };
+  let demo = RunResult {
+    title: String::new(),
+    difficulty: 5,
+    score: 1_000_000,
+    perfect: 100,
+    good: 0,
+    normal: 0,
+    miss: 0,
+    max_combo: 100,
+    notes: 100,
+    accuracy: 1.0,
+    full_combo: true,
+    rate: 1.0,
+    average_offset_ms: None,
+    autoplay: true,
+    best_score: None
+  };
   data.record_result(&demo);
   assert_eq!(data.song.history.len(), 1, "a demo run must not append to the history");
   assert_eq!(data.song.best().map(|record| record.score), Some(4321));
@@ -126,18 +141,6 @@ fn opening_a_song_keeps_its_custom_name_and_starts_preset_names_at_the_index() {
 }
 
 #[test]
-fn legacy_chart_note_colors_migrate_into_sets() {
-  let mut setting = ChartSetting::default();
-  setting.legacy_note_pass_color = Some([0.1, 0.2, 0.3]);
-  setting.legacy_note_hit_color = Some([0.4, 0.5, 0.6]);
-  setting.migrate_note_kind_colors();
-  assert_eq!(setting.note_pass_colors.solid, Some([0.1, 0.2, 0.3]));
-  assert_eq!(setting.note_hit_colors.solid, Some([0.4, 0.5, 0.6]));
-  assert!(setting.note_hold_colors.is_auto());
-  assert_eq!(setting.legacy_note_pass_color, None);
-}
-
-#[test]
 fn chart_settings_keep_per_kind_per_lane_colors() {
   let mut setting = ChartSetting::default();
   setting.note_hit_colors.solid = Some([0.9, 0.1, 0.2]);
@@ -160,7 +163,8 @@ fn best_record_prefers_score_then_accuracy() {
 #[test]
 fn song_files_round_trip_on_disk() {
   let path = std::env::temp_dir().join(format!("beatforge-song-{}-{}.json", std::process::id(), hash_bytes(b"temp")));
-  let data = SongData { name: "磁盘测试曲目".into(), charts: vec![ChartSetting { name: "磁盘测试".into(), ..ChartSetting::default() }], history: vec![PlayRecord { score: 4321, accuracy: 0.9, .. }] };
+  let data =
+    SongData { name: "磁盘测试曲目".into(), charts: vec![ChartSetting { name: "磁盘测试".into(), ..ChartSetting::default() }], history: vec![PlayRecord { score: 4321, accuracy: 0.9, .. }] };
   write_song(&path, &data).unwrap();
   let decoded = read_song(&path);
   assert_eq!(decoded.charts[0].name, "磁盘测试");

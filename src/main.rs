@@ -9,7 +9,6 @@ use beatforge::background::CustomBackground;
 use beatforge::video::VideoState;
 use beatforge::{background, game, textures, ui};
 use bevy::asset::AssetPlugin;
-use bevy::asset::io::AssetSources;
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
